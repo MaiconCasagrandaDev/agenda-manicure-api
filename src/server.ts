@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import { prisma } from "./lib/prisma.js";
+import { tidyUpFirst } from "./lib/housekeeping.js";
 import { adminRouter } from "./routes/admin.js";
 import { appointmentsRouter } from "./routes/appointments.js";
 import { availabilityRouter } from "./routes/availability.js";
@@ -40,6 +41,13 @@ app.get("/services", async (_, res) => {
   });
   res.json(services);
 });
+
+// Antes das rotas que leem ou mudam horários, atualiza os status vencidos
+// (pedidos sem resposta há 24h e atendimentos que já terminaram)
+app.use(
+  ["/availability", "/appointments", "/admin/appointments", "/admin/time-off"],
+  tidyUpFirst,
+);
 
 app.use("/admin", adminRouter);
 app.use("/appointments", appointmentsRouter);
