@@ -8,6 +8,7 @@ import { appointmentsRouter } from "./routes/appointments.js";
 import { availabilityRouter } from "./routes/availability.js";
 import { adminAppointmentsRouter } from "./routes/adminAppointments.js";
 import { adminTimeOffRouter } from "./routes/adminTimeOff.js";
+import { adminBusinessRouter, businessRouter } from "./routes/business.js";
 
 const port = 3000;
 const app = express();
@@ -49,6 +50,8 @@ app.use(
   tidyUpFirst,
 );
 
+app.use("/business", businessRouter);
+app.use("/admin/business", adminBusinessRouter);
 app.use("/admin", adminRouter);
 app.use("/appointments", appointmentsRouter);
 app.use("/availability", availabilityRouter);

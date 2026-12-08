@@ -93,6 +93,31 @@ model TimeOff {
   @@map("time_off")
 }
 
+// Cores do site (cada tema troca a cor de destaque e os tons claros)
+enum Theme {
+  NUDE
+  ROSE
+  PEACH
+  SAGE
+  GRAPHITE
+}
+
+// Dados do estabelecimento. Uma instalação = um estabelecimento,
+// então a tabela tem UMA linha só (id sempre 1, garantido por CHECK na migration)
+model BusinessSettings {
+  id               Int      @id @default(1)
+  name             String   // "Studio Carol"
+  professionalName String   // "Carol": "A Carol vai confirmar o seu horário"
+  whatsapp         String   // +55 + DDD + 9 dígitos
+  instagram        String?  // só o usuário, sem @ e sem link
+  address          String?  // tudo num campo: "Rua X, 123 · Bairro · Cidade"
+  coverImageUrl    String?  // "/images/capa.webp" ou "https://..."
+  theme            Theme    @default(NUDE)
+  updatedAt        DateTime @updatedAt
+
+  @@map("business_settings")
+}
+
 model AdminUser {
   id           Int      @id @default(autoincrement())
   email        String   @unique
