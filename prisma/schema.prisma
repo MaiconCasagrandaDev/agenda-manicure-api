@@ -21,6 +21,7 @@ model Service {
   priceIsStartingAt Boolean              @default(false)
   durationMinutes   Int
   imageUrl          String?
+  featured          Boolean              @default(false) // aparece em "Serviços em destaque" na tela Início
   active            Boolean              @default(true)
   createdAt         DateTime             @default(now())
   items             AppointmentService[]
@@ -112,6 +113,9 @@ model BusinessSettings {
   instagram        String?  // só o usuário, sem @ e sem link
   address          String?  // tudo num campo: "Rua X, 123 · Bairro · Cidade"
   coverImageUrl    String?  // "/images/capa.webp" ou "https://..."
+  tagline          String?  // frase curta da capa (até 80 caracteres)
+  about            String?  // texto "Sobre o estúdio" (até 500; parágrafos separados por linha em branco)
+  aboutImageUrl    String?  // foto do "Sobre"; se vazia, a tela usa a capa
   theme            Theme    @default(NUDE)
   updatedAt        DateTime @updatedAt
 

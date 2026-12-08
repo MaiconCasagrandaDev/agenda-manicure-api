@@ -38,6 +38,7 @@ app.get("/services", async (_, res) => {
       priceIsStartingAt: true,
       durationMinutes: true,
       imageUrl: true,
+      featured: true,
     },
   });
   res.json(services);

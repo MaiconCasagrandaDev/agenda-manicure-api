@@ -11,6 +11,9 @@ const PUBLIC_SELECT = {
   instagram: true,
   address: true,
   coverImageUrl: true,
+  tagline: true,
+  about: true,
+  aboutImageUrl: true,
   theme: true,
 } as const;
 
@@ -29,6 +32,9 @@ type BusinessInput = {
   instagram: string | null;
   address: string | null;
   coverImageUrl: string | null;
+  tagline: string | null;
+  about: string | null;
+  aboutImageUrl: string | null;
   theme: Theme;
 };
 type FieldErrors = Partial<Record<keyof BusinessInput, string>>;
@@ -36,6 +42,17 @@ type FieldErrors = Partial<Record<keyof BusinessInput, string>>;
 // Tira espaços das pontas e os duplicados do meio ("Studio   Carol" → "Studio Carol")
 function clean(value: unknown): string {
   return typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
+}
+
+// Igual ao clean, mas mantém os parágrafos (linha em branco entre eles)
+function cleanParagraphs(value: unknown): string {
+  if (typeof value !== "string") return "";
+  return value
+    .replace(/\r\n?/g, "\n")
+    .split(/\n\s*\n/) // separa nos parágrafos
+    .map((paragraph) => paragraph.trim().replace(/\s+/g, " "))
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 function isValidImage(value: string): boolean {
@@ -84,6 +101,17 @@ export function parseBusiness(
     errors.coverImageUrl = "Use um link que comece com https://";
   }
 
+  const tagline = clean(b.tagline);
+  if (tagline.length > 80) errors.tagline = "Use no máximo 80 caracteres.";
+
+  const about = cleanParagraphs(b.about);
+  if (about.length > 500) errors.about = "Use no máximo 500 caracteres.";
+
+  const aboutImageUrl = clean(b.aboutImageUrl);
+  if (aboutImageUrl && !isValidImage(aboutImageUrl)) {
+    errors.aboutImageUrl = "Use um link que comece com https://";
+  }
+
   const theme = b.theme;
   const validTheme = typeof theme === "string" && Object.values(Theme).includes(theme as Theme);
   if (!validTheme) errors.theme = "Escolha um dos temas.";
@@ -98,6 +126,9 @@ export function parseBusiness(
       instagram: instagram || null, // campo vazio vira "sem Instagram"
       address: address || null,
       coverImageUrl: coverImageUrl || null,
+      tagline: tagline || null,
+      about: about || null,
+      aboutImageUrl: aboutImageUrl || null,
       theme: theme as Theme,
     },
   };

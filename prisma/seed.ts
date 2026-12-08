@@ -45,6 +45,20 @@ const BUSINESS = {
     theme: "NUDE" as const,
 };
 
+// Textos da tela Início (exemplo; a profissional reescreve no painel).
+// Sem números inventados ("10 anos", "500 clientes"): só o que vale para qualquer estúdio.
+const SHOWCASE = {
+    tagline: "Unhas bem-feitas, com hora marcada e sem pressa",
+    about: [
+        "Aqui cada atendimento tem hora marcada e tempo de sobra: nada de correria nem de fila de espera.",
+        "O material é esterilizado a cada cliente e os esmaltes são de boa fixação, para as unhas ficarem bonitas por mais tempo.",
+        "É só escolher o serviço e o melhor horário. A confirmação chega pelo WhatsApp.",
+    ].join("\n\n"),
+};
+
+// Serviços que aparecem em "Serviços em destaque" (só se nenhum estiver marcado)
+const FEATURED = ["Mão", "Pé", "Pé e mão", "Esmaltação em gel", "Alongamento em gel", "Spa dos pés"];
+
 // Domingo (0) fica sem linha = fechado
 const WORKING_HOURS = [
     ...[1, 2, 3, 4, 5].flatMap((weekday) => [
@@ -102,8 +116,27 @@ async function main() {
         // Estabelecimento: cria a linha única só se ainda não existir
         const businessExists = (await tx.businessSettings.count()) > 0;
         if (!businessExists) {
-        await tx.businessSettings.create({ data: { id: 1, ...BUSINESS } });
+        await tx.businessSettings.create({ data: { id: 1, ...BUSINESS, ...SHOWCASE } });
         }
+
+        // Estabelecimento que já existia: preenche só os textos que ainda estão vazios
+        let showcaseSet = 0;
+        for (const field of ["tagline", "about"] as const) {
+        const { count } = await tx.businessSettings.updateMany({
+            where: { id: 1, [field]: null },
+            data: { [field]: SHOWCASE[field] },
+        });
+        showcaseSet += count;
+        }
+
+        // Destaques: só marca se a profissional ainda não escolheu nenhum
+        const hasFeatured = (await tx.service.count({ where: { featured: true } })) > 0;
+        const featuredSet = hasFeatured
+        ? 0
+        : (await tx.service.updateMany({
+            where: { name: { in: FEATURED } },
+            data: { featured: true },
+            })).count;
 
         const hoursExist = (await tx.workingHours.count()) > 0;
         const hoursCreated = hoursExist
@@ -122,6 +155,8 @@ async function main() {
         servicesCreated,
         imagesSet,
         businessCreated: !businessExists,
+        showcaseSet,
+        featuredSet,
         hoursCreated,
         adminCreated: !existingAdmin,
         };
@@ -131,6 +166,14 @@ async function main() {
         result.businessCreated
         ? `Estabelecimento: "${BUSINESS.name}" criado`
         : "Estabelecimento: já existia, nada alterado",
+    );
+    if (result.showcaseSet > 0) {
+        console.log(`Tela Início: ${result.showcaseSet} textos de exemplo preenchidos`);
+    }
+    console.log(
+        result.featuredSet > 0
+        ? `Destaques: ${result.featuredSet} serviços marcados`
+        : "Destaques: já escolhidos, nada alterado",
     );
     console.log(
         result.servicesCreated > 0
