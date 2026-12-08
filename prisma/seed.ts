@@ -5,11 +5,27 @@ import { hashPassword } from "../src/lib/password.js";
 // 09:00 -> 540 (minutos desde a meia-noite)
 const toMinutes = (hours: number, minutes = 0) => hours * 60 + minutes;
 
-// Preço em texto para não perder centavos no Decimal
+// Catálogo de demonstração (Studio Carol): o que uma manicure costuma oferecer.
+// Preço em texto para não perder centavos no Decimal.
+// priceIsStartingAt: o valor final depende do tamanho/quantidade ("a partir de").
 const SERVICES = [
+    // Mãos
     { name: "Mão", price: "35.00", durationMinutes: 40 },
+    { name: "Esmaltação em gel", price: "70.00", durationMinutes: 60 },
+    { name: "Blindagem", price: "80.00", durationMinutes: 60 },
+    // Pés
     { name: "Pé", price: "40.00", durationMinutes: 50 },
+    { name: "Spa dos pés", price: "75.00", durationMinutes: 60 },
+    // Combos
     { name: "Pé e mão", price: "70.00", durationMinutes: 90 },
+    // Alongamento
+    { name: "Alongamento em fibra de vidro", price: "180.00", priceIsStartingAt: true, durationMinutes: 150 },
+    { name: "Alongamento em gel", price: "160.00", priceIsStartingAt: true, durationMinutes: 120 },
+    { name: "Manutenção do alongamento", price: "110.00", durationMinutes: 90 },
+    { name: "Remoção de gel ou alongamento", price: "40.00", durationMinutes: 30 },
+    // Extras
+    { name: "Francesinha", price: "15.00", durationMinutes: 15 },
+    { name: "Nail art", price: "10.00", priceIsStartingAt: true, durationMinutes: 20 },
 ];
 
 // Domingo (0) fica sem linha = fechado
@@ -46,10 +62,14 @@ async function main() {
 
     // Tudo ou nada. Regra: só preenche o que está vazio, nunca sobrescreve
     const result = await prisma.$transaction(async (tx) => {
-        const servicesExist = (await tx.service.count()) > 0;
-        const servicesCreated = servicesExist
-        ? 0
-        : (await tx.service.createMany({ data: SERVICES })).count;
+        // Cria só os serviços que faltam (compara pelo nome, sem diferenciar
+        // maiúsculas). Os que já existem ficam como estão: preço e foto
+        // editados pela profissional nunca são sobrescritos.
+        const existing = await tx.service.findMany({ select: { name: true } });
+        const existingNames = new Set(existing.map((s) => s.name.toLowerCase()));
+        const missing = SERVICES.filter((s) => !existingNames.has(s.name.toLowerCase()));
+        const servicesCreated =
+        missing.length > 0 ? (await tx.service.createMany({ data: missing })).count : 0;
 
         const hoursExist = (await tx.workingHours.count()) > 0;
         const hoursCreated = hoursExist
@@ -70,7 +90,7 @@ async function main() {
     console.log(
         result.servicesCreated > 0
         ? `Serviços: ${result.servicesCreated} criados`
-        : "Serviços: já existiam, nada alterado",
+        : "Serviços: todos já existiam, nada alterado",
     );
     console.log(
         result.hoursCreated > 0
