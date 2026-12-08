@@ -108,16 +108,28 @@ export function parseBusiness(
 export const businessRouter = Router();
 
 businessRouter.get("/", async (_req, res) => {
-  const business = await prisma.businessSettings.findUnique({
-    where: { id: 1 },
-    select: PUBLIC_SELECT,
-  });
+  const now = new Date();
+  const [business, hours, activeBlock] = await Promise.all([
+    prisma.businessSettings.findUnique({ where: { id: 1 }, select: PUBLIC_SELECT }),
+    // Horário de atendimento da semana (para "Aberto agora" e a lista de horários)
+    prisma.workingHours.findMany({
+      select: { weekday: true, startMinute: true, endMinute: true },
+      orderBy: [{ weekday: "asc" }, { startMinute: "asc" }],
+    }),
+    // Bloqueio (férias, folga) valendo agora: só até quando vale, o motivo é privado
+    prisma.timeOff.findFirst({
+      where: { startsAt: { lte: now }, endsAt: { gt: now } },
+      orderBy: { endsAt: "desc" },
+      select: { endsAt: true },
+    }),
+  ]);
+
   if (!business) {
     // Instalação nova sem seed: o front mostra um aviso neutro
     res.status(404).json({ error: "Estabelecimento ainda não configurado." });
     return;
   }
-  res.json(business);
+  res.json({ ...business, hours, closedUntil: activeBlock?.endsAt ?? null });
 });
 
 // ---------- Painel: GET/PUT /admin/business ----------
