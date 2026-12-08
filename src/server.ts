@@ -14,6 +14,13 @@ const port = 3000;
 const app = express();
 app.disable("x-powered-by");
 
+// Em produção a API fica atrás do proxy da hospedagem: sem isto, o rate limit
+// enxergaria o IP do proxy e trataria todos os visitantes como uma pessoa só.
+// TRUST_PROXY = quantos proxies confiáveis há na frente (padrão 1; conferir no deploy).
+if (process.env.NODE_ENV === "production") {
+  app.set("trust proxy", Number(process.env.TRUST_PROXY ?? 1));
+}
+
 app.use(cors({ origin: process.env.WEB_URL, credentials: true }));
 app.use(express.json({ limit: "10kb" }));
 app.use(cookieParser());
