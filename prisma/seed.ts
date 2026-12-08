@@ -28,6 +28,23 @@ const SERVICES = [
     { name: "Nail art", price: "10.00", priceIsStartingAt: true, durationMinutes: 20 },
 ];
 
+// Fotos que já existem no front (agenda-manicure-web/public/images/servicos).
+// As que faltam estão listadas em agenda-manicure-web/docs/imagens-ia.md
+const SERVICE_IMAGES: Record<string, string> = {
+    "Mão": "/images/servicos/mao.webp",
+    "Pé": "/images/servicos/pe.webp",
+};
+
+// Estabelecimento de demonstração. O WhatsApp é FICTÍCIO (formato válido,
+// número inexistente): a profissional troca pelo real no painel.
+const BUSINESS = {
+    name: "Studio Carol",
+    professionalName: "Carol",
+    whatsapp: "+5554900000000",
+    coverImageUrl: "/images/capa.webp",
+    theme: "NUDE" as const,
+};
+
 // Domingo (0) fica sem linha = fechado
 const WORKING_HOURS = [
     ...[1, 2, 3, 4, 5].flatMap((weekday) => [
@@ -67,9 +84,26 @@ async function main() {
         // editados pela profissional nunca são sobrescritos.
         const existing = await tx.service.findMany({ select: { name: true } });
         const existingNames = new Set(existing.map((s) => s.name.toLowerCase()));
-        const missing = SERVICES.filter((s) => !existingNames.has(s.name.toLowerCase()));
+        const missing = SERVICES.filter((s) => !existingNames.has(s.name.toLowerCase()))
+        .map((s) => ({ ...s, imageUrl: SERVICE_IMAGES[s.name] ?? null }));
         const servicesCreated =
         missing.length > 0 ? (await tx.service.createMany({ data: missing })).count : 0;
+
+        // Serviços que já existiam: coloca a foto só se ainda não tiverem uma
+        let imagesSet = 0;
+        for (const [name, imageUrl] of Object.entries(SERVICE_IMAGES)) {
+        const { count } = await tx.service.updateMany({
+            where: { name, imageUrl: null },
+            data: { imageUrl },
+        });
+        imagesSet += count;
+        }
+
+        // Estabelecimento: cria a linha única só se ainda não existir
+        const businessExists = (await tx.businessSettings.count()) > 0;
+        if (!businessExists) {
+        await tx.businessSettings.create({ data: { id: 1, ...BUSINESS } });
+        }
 
         const hoursExist = (await tx.workingHours.count()) > 0;
         const hoursCreated = hoursExist
@@ -84,13 +118,29 @@ async function main() {
         await tx.adminUser.create({ data: { email: admin.email, passwordHash } });
         }
 
-        return { servicesCreated, hoursCreated, adminCreated: !existingAdmin };
+        return {
+        servicesCreated,
+        imagesSet,
+        businessCreated: !businessExists,
+        hoursCreated,
+        adminCreated: !existingAdmin,
+        };
     });
 
+    console.log(
+        result.businessCreated
+        ? `Estabelecimento: "${BUSINESS.name}" criado`
+        : "Estabelecimento: já existia, nada alterado",
+    );
     console.log(
         result.servicesCreated > 0
         ? `Serviços: ${result.servicesCreated} criados`
         : "Serviços: todos já existiam, nada alterado",
+    );
+    console.log(
+        result.imagesSet > 0
+        ? `Fotos: ${result.imagesSet} serviços receberam foto`
+        : "Fotos: nada alterado",
     );
     console.log(
         result.hoursCreated > 0
