@@ -3,3 +3,7 @@ dist
 .env
 src/generated
 /src/generated/prisma
+
+# Arquivos de ambiente extras (ex.: .env.production com o banco da Neon)
+.env.*
+!.env.example

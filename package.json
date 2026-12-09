@@ -4,7 +4,8 @@
   "description": "API de agendamento para manicure",
   "type": "module",
   "scripts": {
-    "dev": "tsx watch --env-file=.env src/server.ts"
+    "dev": "tsx watch --env-file=.env src/server.ts",
+    "postinstall": "prisma generate --config prisma7.config.ts"
   },
   "repository": {
     "type": "git",
