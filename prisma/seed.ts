@@ -36,6 +36,10 @@ const SERVICE_IMAGES: Record<string, string> = {
     "Pé e mão": "/images/servicos/pe-e-mao.webp",
     "Esmaltação em gel": "/images/servicos/esmaltacao-gel.webp",
     "Blindagem": "/images/servicos/blindagem.webp",
+    "Spa dos pés": "/images/servicos/spa-dos-pes.webp",
+    "Alongamento em fibra de vidro": "/images/servicos/alongamento-fibra.webp",
+    "Alongamento em gel": "/images/servicos/alongamento-gel.webp",
+    "Manutenção do alongamento": "/images/servicos/manutencao-alongamento.webp",
 };
 
 // Estabelecimento de demonstração. O WhatsApp é FICTÍCIO (formato válido,
