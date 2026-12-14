@@ -40,6 +40,8 @@ const SERVICE_IMAGES: Record<string, string> = {
     "Alongamento em fibra de vidro": "/images/servicos/alongamento-fibra.webp",
     "Alongamento em gel": "/images/servicos/alongamento-gel.webp",
     "Manutenção do alongamento": "/images/servicos/manutencao-alongamento.webp",
+    "Remoção de gel ou alongamento": "/images/servicos/remocao.webp",
+    "Francesinha": "/images/servicos/francesinha.webp",
 };
 
 // Estabelecimento de demonstração. O WhatsApp é FICTÍCIO (formato válido,
@@ -64,7 +66,7 @@ const SHOWCASE = {
 };
 
 // Serviços que aparecem em "Serviços em destaque" (só se nenhum estiver marcado)
-const FEATURED = ["Mão", "Pé", "Pé e mão", "Esmaltação em gel", "Alongamento em gel", "Spa dos pés"];
+const FEATURED = ["Mão", "Pé", "Francesinha", "Esmaltação em gel", "Alongamento em gel", "Blindagem"];
 
 // Domingo (0) fica sem linha = fechado
 const WORKING_HOURS = [
