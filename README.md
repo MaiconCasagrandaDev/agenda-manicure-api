@@ -79,7 +79,8 @@ Teste em `GET /health`.
 | POST | `/admin/login` | Login da profissional |
 | GET | `/admin/me` | Dados da sessão atual |
 | POST | `/admin/logout` | Encerra a sessão |
-| GET | `/admin/appointments` | Pedidos pendentes (`?view=pending`) ou agenda do dia (`?date=`) |
+| GET | `/admin/appointments` | Pedidos pendentes (`?view=pending`) ou o dia inteiro (`?date=`: pendentes, confirmados e bloqueios) |
+| GET | `/admin/calendar?month=AAAA-MM` | Resumo do mês: por dia, aberto/fechado, confirmadas, pendentes e bloqueios |
 | PATCH | `/admin/appointments/:id` | Confirmar, recusar ou cancelar |
 | POST | `/admin/appointments/:id/reminder` | Registra o envio do lembrete |
 | GET | `/admin/time-off` | Lista os bloqueios |

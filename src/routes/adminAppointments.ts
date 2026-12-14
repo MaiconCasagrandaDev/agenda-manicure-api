@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { prisma } from "../lib/prisma.js";
 import { requireAdmin } from "../lib/session.js";
+import { blocksOfDay } from "../lib/calendar.js";
 import {
   addDays,
   formatLocalDate,
@@ -53,7 +54,8 @@ function parseId(value: unknown): number | null {
 }
 
 // GET /admin/appointments?view=pending   → todos os pedidos pendentes futuros
-// GET /admin/appointments?date=2026-10-21 → confirmados do dia (sem date = hoje)
+// GET /admin/appointments?date=2026-10-21 → o dia inteiro (sem date = hoje):
+//   pendentes, confirmados e já atendidos + os bloqueios do dia
 adminAppointmentsRouter.get("/", async (req, res) => {
   const pendingCount = await prisma.appointment.count({
     where: { status: "PENDING", startsAt: { gte: new Date() } },
@@ -80,16 +82,27 @@ adminAppointmentsRouter.get("/", async (req, res) => {
   const dayStart = localToUtc(date, 0);
   const dayEnd = localToUtc(addDays(date, 1), 0);
 
-  const appointments = await prisma.appointment.findMany({
-    where: {
-      status: { in: ["CONFIRMED", "DONE"] },
-      startsAt: { gte: dayStart, lt: dayEnd },
-    },
-    orderBy: { startsAt: "asc" },
-    select: APPOINTMENT_SELECT,
-  });
+  const [appointments, timeOffs] = await Promise.all([
+    prisma.appointment.findMany({
+      where: {
+        status: { in: ["PENDING", "CONFIRMED", "DONE"] },
+        startsAt: { gte: dayStart, lt: dayEnd },
+      },
+      orderBy: { startsAt: "asc" },
+      select: APPOINTMENT_SELECT,
+    }),
+    prisma.timeOff.findMany({
+      where: { startsAt: { lt: dayEnd }, endsAt: { gt: dayStart } },
+      select: { id: true, startsAt: true, endsAt: true, reason: true },
+    }),
+  ]);
 
-  res.json({ date: formatLocalDate(date), pendingCount, appointments });
+  res.json({
+    date: formatLocalDate(date),
+    pendingCount,
+    appointments,
+    blocks: blocksOfDay(date, timeOffs), // recortados ao dia, como no calendário
+  });
 });
 
 // PATCH /admin/appointments/5   body: { "action": "cancel", "blockSlot": true }

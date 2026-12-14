@@ -8,6 +8,7 @@ import { appointmentsRouter } from "./routes/appointments.js";
 import { availabilityRouter } from "./routes/availability.js";
 import { adminAppointmentsRouter } from "./routes/adminAppointments.js";
 import { adminTimeOffRouter } from "./routes/adminTimeOff.js";
+import { adminCalendarRouter } from "./routes/adminCalendar.js";
 import { adminBusinessRouter, businessRouter } from "./routes/business.js";
 
 const port = 3000;
@@ -54,7 +55,7 @@ app.get("/services", async (_, res) => {
 // Antes das rotas que leem ou mudam horários, atualiza os status vencidos
 // (pedidos sem resposta há 24h e atendimentos que já terminaram)
 app.use(
-  ["/availability", "/appointments", "/admin/appointments", "/admin/time-off"],
+  ["/availability", "/appointments", "/admin/appointments", "/admin/time-off", "/admin/calendar"],
   tidyUpFirst,
 );
 
@@ -65,6 +66,7 @@ app.use("/appointments", appointmentsRouter);
 app.use("/availability", availabilityRouter);
 app.use("/admin/appointments", adminAppointmentsRouter);
 app.use("/admin/time-off", adminTimeOffRouter);
+app.use("/admin/calendar", adminCalendarRouter);
 
 app.listen(port, () => {
   console.log(`Servidor rodando na porta ${port}`);
